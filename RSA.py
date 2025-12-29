@@ -63,7 +63,7 @@ if __name__ == "__main__":
                 parts = clear_input.split(",")
                 e = int(parts[0].strip())
                 n = int(parts[1].strip())
-                r = int(input(f"Write message: "))
+                r = int(input(f"Write message: ").strip(), 16)
                 
                 c = cipherRSA(r, e, n)
                 print(f"\nC value: {c}")
@@ -73,6 +73,6 @@ if __name__ == "__main__":
                 c = int(input(f"Write C: "))
                 
                 m = decipherRSA(c, d, n)
-                print(f"\nM value: {m}")
+                print(f"\nM value: 0x{hex(m)[2:].upper()}")
             case 5:
                 exit()
