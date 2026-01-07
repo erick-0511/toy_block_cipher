@@ -23,7 +23,7 @@ def prime_generation():
                     
     print(f"\nNumber prime of {bits} bits: {prime_number}")
     
-def keyRSA_generation(sizeNumber: int):
+def keyRSA_generation(sizeNumber: int) -> tuple:
     p = getPrime(sizeNumber)
     q = getPrime(sizeNumber)
     
@@ -36,8 +36,7 @@ def keyRSA_generation(sizeNumber: int):
     
     d = pow(e, -1, phi_n)
     
-    print(f"\nPublic Key: ({e}, {n})")
-    print(f"Private key: {d}")
+    return (e, n), d
     
 def cipherRSA(r: int, e: int, n: int) -> int:
     return pow(r, e, n)
@@ -45,6 +44,26 @@ def cipherRSA(r: int, e: int, n: int) -> int:
 def decipherRSA(c: int, d: int, n: int) -> int:
     return pow(c, d, n)
 
+def saveKeys(publicKey: tuple, privateKey: tuple):
+    with open("public_key.txt", "w") as publicFile:
+        publicFile.write(str(publicKey))
+        print(f"\nPublic key has been saved in 'public_key.txt'")
+    
+    with open("private_key.txt", "w") as privateFile:
+        privateFile.write(str(privateKey) + "\n" + str(publicKey[1]))
+        print(f"Private key has been saved in 'private_key.txt'")
+
+def readPublicKey(publicKeyFile: str) -> tuple:
+    with open(publicKeyFile, "r") as publicFile:
+        e, n = map(int, publicFile.read().strip("()").split(","))
+    return e, n
+
+def readPrivateKey(privateKeyFile: str) -> tuple:
+    with open(privateKeyFile, "r") as privateFile:
+        d = int(privateFile.readline().strip())
+        n = int(privateFile.readline().strip())
+    return d, n
+    
 if __name__ == "__main__":
     while(1):
         print(f"\n\t\t----- RSA CIPHER -----")
@@ -54,25 +73,54 @@ if __name__ == "__main__":
         match option:
             case 1:     # Prime generation
                 prime_generation()
+                
             case 2:     # Key generation for RSA
                 sizeNumber = int(input(f"\nSize of number: "))
-                keyRSA_generation(sizeNumber)
+                publicKey, privateKey = keyRSA_generation(sizeNumber)
+                option = int(input(f"Do you want to keep the pair of keys? (0: No, 1: Yes): "))
+                if option == 1:
+                    saveKeys(publicKey, privateKey)
+                else:
+                    print(f"\nPublic key: {publicKey}\nPrivate key: {privateKey}")
+                    
             case 3:     # Cipher
-                public_key = input(f"\nWrite a public key: ")
-                clear_input = public_key.strip()[1:-1]
-                parts = clear_input.split(",")
-                e = int(parts[0].strip())
-                n = int(parts[1].strip())
-                r = int(input(f"Write message: ").strip(), 16)
-                
+                option = int(input(f"\nDo you want to read the public key from a file? (0: No, 1: Yes): "))
+                if option == 1:
+                    filename = input(f"File name: ")
+                    e, n = readPublicKey(filename)
+                else:
+                    publicKey = input(f"\nWrite a public key: ")
+                    clear_input = publicKey.strip("()")
+                    parts = clear_input.split(",")
+                    e = int(parts[0].strip())
+                    n = int(parts[1].strip())
+                    
+                mFile = input(f"Key file name: ")
+                with open(mFile, "r") as file:
+                    r = int(file.read().strip(), 16)
                 c = cipherRSA(r, e, n)
-                print(f"\nC value: {c}")
-            case 4:     # Decipher
-                d = int(input(f"\nWrite a private key: "))
-                n = int(input(f"Write n: "))
-                c = int(input(f"Write C: "))
                 
+                with open("cipherRSA.txt", "w") as cfile:
+                    cfile.write(str(c))
+                print(f"\nC has been saved in 'cipherRSA.txt'")
+                
+            case 4:     # Decipher
+                option = int(input(f"\nDo you want to read the private key from a file? (0: No, 1: Yes): "))
+                if option == 1:
+                    filename = input(f"File name: ")
+                    d, n = readPrivateKey(filename)
+                else:
+                    d = int(input(f"\nWrite a private key: "))
+                    n = int(input(f"Write n: "))
+                    
+                cFile = input(f"File encrypted by RSA: ")
+                with open(cFile, "r") as file:
+                    c = int(file.read().strip())
                 m = decipherRSA(c, d, n)
-                print(f"\nM value: 0x{hex(m)[2:].upper()}")
+                
+                with open("decipherRSA.txt", "w") as mfile:
+                    mfile.write("0x" + str(hex(m)[2:].upper()))
+                print(f"\nM has been saved in 'decipherRSA.txt'")
+                
             case 5:
                 exit()
